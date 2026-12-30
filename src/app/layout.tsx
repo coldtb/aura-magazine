@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { Noto_Serif, Noto_Sans } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { BookmarkProvider } from "@/context/BookmarkContext";
 import { EditorialHeader } from "@/components/EditorialHeader";
 import { EditorialFooter } from "@/components/EditorialFooter";
 
-const cormorant = Cormorant_Garamond({
+const notoSerif = Noto_Serif({
   variable: "--font-cormorant",
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
   weight: ["300", "400", "500", "600"],
   style: ["normal", "italic"],
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const notoSans = Noto_Sans({
   variable: "--font-jakarta",
-  subsets: ["latin", "cyrillic-ext"],
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
   weight: ["300", "400", "500", "600"],
 });
 
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s | AURA Сэтгүүл",
   },
   description:
-    "Йог, бясалгал, далд ухамсар, амьсгал, Дорно дахины гүн ухаан болон мэдрэлийн шинжлэх ухааныг нэгтгэсэн олон улсын дижитал сэтгүүл.",
+    "Йог, бясалгал, далд ухамсар, амьсгал, Дорно дахины гүн ухаан болон мэдрэлийн шинжлэх ухааныг нэгтгэсэн олон улсын дижитал болон хэвлэлийн сэтгүүл.",
   keywords: [
     "AURA сэтгүүл",
     "йог",
@@ -52,7 +52,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="mn" className={`${cormorant.variable} ${jakarta.variable}`}>
+    <html lang="mn" className={`${notoSerif.variable} ${notoSans.variable}`}>
       <body className="min-h-screen flex flex-col bg-[#F5F1E9] text-[#292B28]">
         <LanguageProvider>
           <BookmarkProvider>

@@ -129,7 +129,7 @@ export function IssueReaderClient() {
             <>
               <div className="relative min-h-[380px] lg:min-h-[680px] bg-[#292B28]">
                 <img
-                  src="/images/mountain-summit-meditation.jpg"
+                  src="/images/mountain-dawn-hero.jpg"
                   alt="AURA Дугаар 001 Хавтас"
                   className="absolute inset-0 w-full h-full object-cover"
                 />

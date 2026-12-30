@@ -24,8 +24,8 @@ export default function HomePage() {
       {/* B. CINEMATIC EDITORIAL HERO */}
       <section className="relative w-full min-h-[84vh] flex items-end bg-[#292B28] overflow-hidden">
         <img
-          src="/images/mountain-summit-meditation.jpg"
-          alt="Өндөр уулын оргил дээр өглөөний нарнаар бясалгаж буй хүн"
+          src="/images/mountain-dawn-hero.jpg"
+          alt="Өглөөний манан дундах уулс ба нам гүм байгаль"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-85"
         />
         <div

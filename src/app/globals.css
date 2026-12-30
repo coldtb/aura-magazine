@@ -83,6 +83,10 @@ body {
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
   header,
   footer,
   .no-print {
@@ -90,5 +94,51 @@ body {
   }
   body {
     background: #ffffff !important;
+    margin: 0 !important;
+  }
+  .mag-page {
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+}
+
+/* Art-Directed Magazine Page Geometry (A4: 210mm x 297mm) */
+.magazine-root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.5rem;
+}
+
+.mag-page {
+  width: 210mm;
+  height: 297mm;
+  box-sizing: border-box;
+  overflow: hidden;
+  page-break-after: always;
+  break-after: page;
+  box-shadow: 0 24px 60px -18px rgba(41, 43, 40, 0.28);
+}
+
+.pdf-render-surface .magazine-root {
+  gap: 0;
+}
+
+.pdf-render-surface .mag-page {
+  box-shadow: none;
+}
+
+/* Print-Ready Profile with 3mm Bleed (216mm x 303mm) */
+.profile-print .mag-page {
+  width: 216mm;
+  height: 303mm;
+  padding: 21mm 22mm !important;
+}
+
+@media screen and (max-width: 820px) {
+  .mag-page {
+    width: 100%;
+    height: auto;
+    min-height: 540px;
   }
 }
