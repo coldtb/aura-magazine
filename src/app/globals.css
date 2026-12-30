@@ -142,3 +142,39 @@ body {
     min-height: 540px;
   }
 }
+
+/* Interactive Editorial Studio Highlights */
+.studio-edit-mode [data-studio-block] {
+  outline: 1px dashed rgba(182, 155, 104, 0.35);
+  outline-offset: 3px;
+  transition: outline-color 0.15s ease;
+}
+
+.studio-edit-mode [data-studio-block]:hover {
+  outline: 1.5px dashed #34483C;
+}
+
+.studio-edit-mode .studio-selected-block {
+  outline: 2px solid #B69B68 !important;
+  outline-offset: 4px;
+}
+
+.studio-move-mode [data-studio-block] {
+  cursor: grab;
+  user-select: none;
+}
+
+.studio-move-mode [data-studio-block]:active {
+  cursor: grabbing;
+}
+
+.studio-edit-mode [data-studio-img] {
+  cursor: pointer;
+  transition: filter 0.2s ease, outline 0.2s ease;
+}
+
+.studio-edit-mode [data-studio-img]:hover {
+  filter: brightness(0.9);
+  outline: 3px solid #B69B68;
+  outline-offset: -3px;
+}
