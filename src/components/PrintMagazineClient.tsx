@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -14,6 +15,7 @@ import {
 import { MagazineBooklet } from "./MagazineBooklet";
 import {
   BlockStyle,
+  CustomImageItem,
   EditorialStudioToolbar,
   EMPTY_STUDIO_STATE,
   StudioState,
@@ -28,18 +30,23 @@ export function PrintMagazineClient() {
   const [interactionTool, setInteractionTool] = useState<"text" | "move">("text");
   const [studio, setStudio] = useState<StudioState>(EMPTY_STUDIO_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [pageElements, setPageElements] = useState<Record<string, HTMLElement>>({});
 
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
-  const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
+  const [selectedPageId, setSelectedPageId] = useState<string | null>("1");
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+  const [selectedCustomImgId, setSelectedCustomImgId] = useState<string | null>(null);
+  const [imagePickerMode, setImagePickerMode] = useState<"replace" | "add" | null>(null);
 
   const dragRef = useRef<{
+    kind: "block" | "customImg";
     id: string;
+    pageId?: string;
     el: HTMLElement;
     startX: number;
     startY: number;
-    origDx: number;
-    origDy: number;
+    origX: number;
+    origY: number;
   } | null>(null);
 
   // Load saved edits from localStorage
@@ -53,6 +60,7 @@ export function PrintMagazineClient() {
           images: parsed.images || {},
           pageBg: parsed.pageBg || {},
           blockStyles: parsed.blockStyles || {},
+          customImages: parsed.customImages || {},
         });
       }
     } catch {
@@ -67,19 +75,25 @@ export function PrintMagazineClient() {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(studio));
     } catch {
-      // Quota exceeded (e.g. huge uploaded image)
+      // Quota exceeded
     }
   }, [studio, hydrated]);
 
-  // Assign deterministic IDs and apply persisted overrides to the MagazineBooklet DOM
+  // Assign deterministic IDs and apply persisted overrides to MagazineBooklet DOM
   const syncDomWithStudio = useCallback(() => {
     const root = containerRef.current;
     if (!root) return;
 
     const pages = Array.from(root.querySelectorAll<HTMLElement>(".mag-page"));
+    const elMap: Record<string, HTMLElement> = {};
+
     pages.forEach((pageEl, pIdx) => {
       const pageId = String(pIdx + 1);
       pageEl.dataset.studioPage = pageId;
+      if (getComputedStyle(pageEl).position === "static") {
+        pageEl.style.position = "relative";
+      }
+      elMap[pageId] = pageEl;
 
       if (studio.pageBg[pageId]) {
         pageEl.style.backgroundColor = studio.pageBg[pageId];
@@ -89,6 +103,7 @@ export function PrintMagazineClient() {
         pageEl.querySelectorAll<HTMLElement>("h1, h2, h3, p, blockquote, li")
       );
       blocks.forEach((el, bIdx) => {
+        if (el.closest("[data-custom-img-layer]")) return;
         const blockId = `p${pageId}-b${bIdx}`;
         el.dataset.studioBlock = blockId;
 
@@ -109,7 +124,6 @@ export function PrintMagazineClient() {
           if (st.textAlign) el.style.textAlign = st.textAlign;
         }
 
-        // Toggle contentEditable only in editMode + text tool
         if (editMode && interactionTool === "text") {
           el.contentEditable = "true";
           el.spellcheck = false;
@@ -120,6 +134,7 @@ export function PrintMagazineClient() {
 
       const imgs = Array.from(pageEl.querySelectorAll<HTMLImageElement>("img"));
       imgs.forEach((imgEl, iIdx) => {
+        if (imgEl.closest("[data-custom-img-layer]")) return;
         const imgId = `p${pageId}-img${iIdx}`;
         imgEl.dataset.studioImg = imgId;
         if (studio.images[imgId]) {
@@ -127,6 +142,8 @@ export function PrintMagazineClient() {
         }
       });
     });
+
+    setPageElements(elMap);
   }, [studio, editMode, interactionTool]);
 
   useEffect(() => {
@@ -134,7 +151,6 @@ export function PrintMagazineClient() {
     syncDomWithStudio();
   }, [hydrated, syncDomWithStudio]);
 
-  // Highlight selected elements cleanly
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
@@ -156,17 +172,28 @@ export function PrintMagazineClient() {
       setSelectedPageId(pageEl.dataset.studioPage);
     }
 
+    const customImgWrap = target.closest<HTMLElement>("[data-custom-img-id]");
+    if (customImgWrap?.dataset.customImgId) {
+      e.stopPropagation();
+      setSelectedCustomImgId(customImgWrap.dataset.customImgId);
+      setSelectedBlockId(null);
+      return;
+    }
+
     const imgEl = target.closest<HTMLImageElement>("[data-studio-img]");
     if (imgEl?.dataset.studioImg) {
       e.preventDefault();
       e.stopPropagation();
       setSelectedImageId(imgEl.dataset.studioImg);
+      setImagePickerMode("replace");
+      setSelectedCustomImgId(null);
       return;
     }
 
     const blockEl = target.closest<HTMLElement>("[data-studio-block]");
     if (blockEl?.dataset.studioBlock) {
       setSelectedBlockId(blockEl.dataset.studioBlock);
+      setSelectedCustomImgId(null);
     }
   };
 
@@ -184,8 +211,35 @@ export function PrintMagazineClient() {
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (!editMode || interactionTool !== "move") return;
+    if (!editMode) return;
     const target = e.target as HTMLElement;
+
+    // Custom added images are always draggable in editMode
+    const customWrap = target.closest<HTMLElement>("[data-custom-img-id]");
+    if (customWrap?.dataset.customImgId && customWrap.dataset.customPageId) {
+      e.preventDefault();
+      const id = customWrap.dataset.customImgId;
+      const pageId = customWrap.dataset.customPageId;
+      setSelectedCustomImgId(id);
+      setSelectedPageId(pageId);
+      const item = (studio.customImages[pageId] || []).find((c) => c.id === id);
+      if (!item) return;
+
+      dragRef.current = {
+        kind: "customImg",
+        id,
+        pageId,
+        el: customWrap,
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: item.x,
+        origY: item.y,
+      };
+      customWrap.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    if (interactionTool !== "move") return;
     const blockEl = target.closest<HTMLElement>("[data-studio-block]");
     if (!blockEl?.dataset.studioBlock) return;
 
@@ -198,12 +252,13 @@ export function PrintMagazineClient() {
 
     const existing = studio.blockStyles[id] || {};
     dragRef.current = {
+      kind: "block",
       id,
       el: blockEl,
       startX: e.clientX,
       startY: e.clientY,
-      origDx: existing.dx || 0,
-      origDy: existing.dy || 0,
+      origX: existing.dx || 0,
+      origY: existing.dy || 0,
     };
     blockEl.setPointerCapture(e.pointerId);
   };
@@ -211,31 +266,50 @@ export function PrintMagazineClient() {
   const handlePointerMove = (e: React.PointerEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const dx = drag.origDx + (e.clientX - drag.startX);
-    const dy = drag.origDy + (e.clientY - drag.startY);
-    drag.el.style.transform = `translate(${dx}px, ${dy}px)`;
+    const nx = drag.origX + (e.clientX - drag.startX);
+    const ny = drag.origY + (e.clientY - drag.startY);
+    if (drag.kind === "customImg") {
+      drag.el.style.left = `${nx}px`;
+      drag.el.style.top = `${ny}px`;
+    } else {
+      drag.el.style.transform = `translate(${nx}px, ${ny}px)`;
+    }
   };
 
   const handlePointerUp = (e: React.PointerEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const dx = Math.round(drag.origDx + (e.clientX - drag.startX));
-    const dy = Math.round(drag.origDy + (e.clientY - drag.startY));
+    const nx = Math.round(drag.origX + (e.clientX - drag.startX));
+    const ny = Math.round(drag.origY + (e.clientY - drag.startY));
     try {
       drag.el.releasePointerCapture(e.pointerId);
     } catch {
       // Ignore
     }
-    const id = drag.id;
-    dragRef.current = null;
 
-    setStudio((prev) => ({
-      ...prev,
-      blockStyles: {
-        ...prev.blockStyles,
-        [id]: { ...(prev.blockStyles[id] || {}), dx, dy },
-      },
-    }));
+    if (drag.kind === "customImg" && drag.pageId) {
+      const pageId = drag.pageId;
+      const id = drag.id;
+      setStudio((prev) => ({
+        ...prev,
+        customImages: {
+          ...prev.customImages,
+          [pageId]: (prev.customImages[pageId] || []).map((c) =>
+            c.id === id ? { ...c, x: nx, y: ny } : c
+          ),
+        },
+      }));
+    } else {
+      const id = drag.id;
+      setStudio((prev) => ({
+        ...prev,
+        blockStyles: {
+          ...prev.blockStyles,
+          [id]: { ...(prev.blockStyles[id] || {}), dx: nx, dy: ny },
+        },
+      }));
+    }
+    dragRef.current = null;
   };
 
   const updateSelectedBlockStyle = (patch: Partial<BlockStyle>) => {
@@ -260,19 +334,82 @@ export function PrintMagazineClient() {
     }));
   };
 
-  const replaceSelectedImage = (src: string) => {
-    if (!selectedImageId) return;
-    setStudio((prev) => ({
-      ...prev,
-      images: { ...prev.images, [selectedImageId]: src },
-    }));
+  const handleOpenReplacePageImage = () => {
+    const targetPage = selectedPageId || "1";
+    const pageEl = pageElements[targetPage];
+    const firstImg = pageEl?.querySelector<HTMLImageElement>("img[data-studio-img]");
+    if (firstImg?.dataset.studioImg) {
+      setSelectedImageId(firstImg.dataset.studioImg);
+      setImagePickerMode("replace");
+    }
+  };
+
+  const handlePickImage = (src: string) => {
+    if (imagePickerMode === "replace" && selectedImageId) {
+      setStudio((prev) => ({
+        ...prev,
+        images: { ...prev.images, [selectedImageId]: src },
+      }));
+    } else if (imagePickerMode === "add") {
+      const targetPage = selectedPageId || "1";
+      const newItem: CustomImageItem = {
+        id: `cimg-${Date.now()}`,
+        src,
+        x: 70,
+        y: 120,
+        width: 260,
+      };
+      setStudio((prev) => ({
+        ...prev,
+        customImages: {
+          ...prev.customImages,
+          [targetPage]: [...(prev.customImages[targetPage] || []), newItem],
+        },
+      }));
+      setSelectedCustomImgId(newItem.id);
+    }
+    setImagePickerMode(null);
     setSelectedImageId(null);
   };
 
-  const resetSelectedBlockPosition = () => {
-    if (!selectedBlockId) return;
-    updateSelectedBlockStyle({ dx: 0, dy: 0 });
+  const selectedCustomImg =
+    selectedPageId && selectedCustomImgId
+      ? (studio.customImages[selectedPageId] || []).find(
+          (c) => c.id === selectedCustomImgId
+        ) || null
+      : null;
+
+  const resizeSelectedCustomImg = (width: number) => {
+    if (!selectedPageId || !selectedCustomImgId) return;
+    setStudio((prev) => ({
+      ...prev,
+      customImages: {
+        ...prev.customImages,
+        [selectedPageId]: (prev.customImages[selectedPageId] || []).map((c) =>
+          c.id === selectedCustomImgId ? { ...c, width } : c
+        ),
+      },
+    }));
   };
+
+  const deleteSelectedCustomImg = () => {
+    if (!selectedPageId || !selectedCustomImgId) return;
+    setStudio((prev) => ({
+      ...prev,
+      customImages: {
+        ...prev.customImages,
+        [selectedPageId]: (prev.customImages[selectedPageId] || []).filter(
+          (c) => c.id !== selectedCustomImgId
+        ),
+      },
+    }));
+    setSelectedCustomImgId(null);
+  };
+
+  const pageHasExistingImage = Boolean(
+    selectedPageId &&
+      pageElements[selectedPageId]?.querySelector("img[data-studio-img]")
+  );
 
   const resetAllEdits = () => {
     window.localStorage.removeItem(STORAGE_KEY);
@@ -282,7 +419,7 @@ export function PrintMagazineClient() {
   return (
     <div
       className={`min-h-screen bg-[#D8CBB8] py-8 md:py-12 px-3 md:px-8 print:bg-white print:p-0 ${
-        editMode ? "pb-32" : ""
+        editMode ? "pb-36" : ""
       }`}
     >
       {/* Sticky Top Control Bar */}
@@ -302,13 +439,14 @@ export function PrintMagazineClient() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Edit Mode Toggle */}
           <button
             type="button"
             onClick={() => {
               setEditMode((v) => !v);
               setSelectedBlockId(null);
               setSelectedImageId(null);
+              setImagePickerMode(null);
+              setSelectedCustomImgId(null);
             }}
             className={`inline-flex items-center gap-2 px-4 py-2 text-[11px] tracking-[0.15em] uppercase border transition-colors cursor-pointer ${
               editMode
@@ -320,7 +458,6 @@ export function PrintMagazineClient() {
             <span>{editMode ? "Унших горим" : "Засварлах горим"}</span>
           </button>
 
-          {/* Write vs Drag-Move Switch inside Edit Mode */}
           {editMode && (
             <div className="flex items-center border border-[#292B28]/25 bg-[#FFFFFF]">
               <button
@@ -399,22 +536,67 @@ export function PrintMagazineClient() {
         <MagazineBooklet profile="digital" />
       </div>
 
+      {/* Render Custom Added Images via Portals onto any page */}
+      {Object.entries(studio.customImages).map(([pageId, items]) => {
+        const pageEl = pageElements[pageId];
+        if (!pageEl || !items.length) return null;
+        return createPortal(
+          <div data-custom-img-layer="true" className="contents">
+            {items.map((item) => (
+              <div
+                key={item.id}
+                data-custom-img-id={item.id}
+                data-custom-page-id={pageId}
+                style={{
+                  position: "absolute",
+                  left: `${item.x}px`,
+                  top: `${item.y}px`,
+                  width: `${item.width}px`,
+                  zIndex: 30,
+                  cursor: editMode ? "grab" : "default",
+                  outline:
+                    editMode && selectedCustomImgId === item.id
+                      ? "2px solid #B69B68"
+                      : "none",
+                }}
+              >
+                <img
+                  src={item.src}
+                  alt="Нэмсэн зураг"
+                  className="w-full h-auto object-cover shadow-md pointer-events-none"
+                />
+              </div>
+            ))}
+          </div>,
+          pageEl
+        );
+      })}
+
       {/* Floating Editorial Studio Inspector */}
       {editMode && (
         <EditorialStudioToolbar
           selectedBlockId={selectedBlockId}
           selectedPageId={selectedPageId}
-          selectedImageId={selectedImageId}
+          imagePickerMode={imagePickerMode}
+          selectedCustomImg={selectedCustomImg}
+          pageHasExistingImage={pageHasExistingImage}
           currentBlockStyle={
             (selectedBlockId && studio.blockStyles[selectedBlockId]) || {}
           }
           currentPageBg={(selectedPageId && studio.pageBg[selectedPageId]) || ""}
           onUpdateBlockStyle={updateSelectedBlockStyle}
           onUpdatePageBg={updateSelectedPageBg}
-          onReplaceImage={replaceSelectedImage}
-          onResetBlockPosition={resetSelectedBlockPosition}
+          onOpenAddImage={() => setImagePickerMode("add")}
+          onOpenReplacePageImage={handleOpenReplacePageImage}
+          onPickImage={handlePickImage}
+          onResizeCustomImg={resizeSelectedCustomImg}
+          onDeleteCustomImg={deleteSelectedCustomImg}
+          onResetBlockPosition={() => updateSelectedBlockStyle({ dx: 0, dy: 0 })}
           onResetAll={resetAllEdits}
-          onCloseImagePicker={() => setSelectedImageId(null)}
+          onCloseImagePicker={() => {
+            setImagePickerMode(null);
+            setSelectedImageId(null);
+          }}
         />
       )}
     </div>

@@ -8,10 +8,12 @@ import {
   AlignRight,
   Bold,
   Image as ImageIcon,
+  ImagePlus,
   Italic,
   Move,
   Palette,
   RotateCcw,
+  Trash2,
   Type,
   Upload,
   X,
@@ -29,11 +31,20 @@ export interface BlockStyle {
   textAlign?: string;
 }
 
+export interface CustomImageItem {
+  id: string;
+  src: string;
+  x: number;
+  y: number;
+  width: number;
+}
+
 export interface StudioState {
   texts: Record<string, string>;
   images: Record<string, string>;
   pageBg: Record<string, string>;
   blockStyles: Record<string, BlockStyle>;
+  customImages: Record<string, CustomImageItem[]>;
 }
 
 export const EMPTY_STUDIO_STATE: StudioState = {
@@ -41,6 +52,7 @@ export const EMPTY_STUDIO_STATE: StudioState = {
   images: {},
   pageBg: {},
   blockStyles: {},
+  customImages: {},
 };
 
 const AURA_PALETTE = [
@@ -75,12 +87,18 @@ const GALLERY_IMAGES = [
 interface EditorialStudioToolbarProps {
   selectedBlockId: string | null;
   selectedPageId: string | null;
-  selectedImageId: string | null;
+  imagePickerMode: "replace" | "add" | null;
+  selectedCustomImg: CustomImageItem | null;
+  pageHasExistingImage: boolean;
   currentBlockStyle: BlockStyle;
   currentPageBg: string;
   onUpdateBlockStyle: (patch: Partial<BlockStyle>) => void;
   onUpdatePageBg: (color: string) => void;
-  onReplaceImage: (src: string) => void;
+  onOpenAddImage: () => void;
+  onOpenReplacePageImage: () => void;
+  onPickImage: (src: string) => void;
+  onResizeCustomImg: (width: number) => void;
+  onDeleteCustomImg: () => void;
   onResetBlockPosition: () => void;
   onResetAll: () => void;
   onCloseImagePicker: () => void;
@@ -89,12 +107,18 @@ interface EditorialStudioToolbarProps {
 export function EditorialStudioToolbar({
   selectedBlockId,
   selectedPageId,
-  selectedImageId,
+  imagePickerMode,
+  selectedCustomImg,
+  pageHasExistingImage,
   currentBlockStyle,
   currentPageBg,
   onUpdateBlockStyle,
   onUpdatePageBg,
-  onReplaceImage,
+  onOpenAddImage,
+  onOpenReplacePageImage,
+  onPickImage,
+  onResizeCustomImg,
+  onDeleteCustomImg,
   onResetBlockPosition,
   onResetAll,
   onCloseImagePicker,
@@ -105,7 +129,7 @@ export function EditorialStudioToolbar({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        onReplaceImage(reader.result);
+        onPickImage(reader.result);
       }
     };
     reader.readAsDataURL(file);
@@ -114,24 +138,66 @@ export function EditorialStudioToolbar({
   return (
     <>
       {/* Floating Studio Inspector */}
-      <aside className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[95vw] max-w-[1060px] bg-[#292B28] text-[#F5F1E9] shadow-2xl border border-[#B69B68]/40 px-4 py-3.5 no-print">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Status hint */}
-          <div className="flex items-center gap-2 text-[11px] text-[#DCCFBC]">
+      <aside className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[96vw] max-w-[1180px] bg-[#292B28] text-[#F5F1E9] shadow-2xl border border-[#B69B68]/40 px-4 py-3 no-print">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Status hint + Image Actions */}
+          <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-[#DCCFBC]">
             <Move className="w-3.5 h-3.5 text-[#B69B68]" />
             <span>
-              {selectedBlockId
-                ? "Бичвэр сонгогдсон — шууд бичих, чирэх, эсвэл хэв маяг солих"
-                : selectedPageId
-                ? `Хуудас #${selectedPageId} сонгогдсон`
-                : "Аливаа бичвэр, зураг эсвэл хуудас дээр дарж засварлана уу"}
+              {selectedPageId ? `Хуудас #${selectedPageId}` : "Хуудас сонгоогүй"}
             </span>
+
+            {/* Add Photo to Selected Page */}
+            <button
+              type="button"
+              onClick={onOpenAddImage}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#34483C] text-[#F5F1E9] border border-[#B69B68]/60 hover:bg-[#B69B68] hover:text-[#292B28] transition-colors cursor-pointer"
+              title="Сонгосон хуудас дээр шинэ зураг нэмэх"
+            >
+              <ImagePlus className="w-3.5 h-3.5" />
+              <span>Зураг нэмэх</span>
+            </button>
+
+            {/* Replace Cover / Page Main Image */}
+            {pageHasExistingImage && (
+              <button
+                type="button"
+                onClick={onOpenReplacePageImage}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#F5F1E9]/30 text-[#F5F1E9] hover:border-[#B69B68] cursor-pointer"
+                title="Энэ хуудасны үндсэн зургийг солих"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-[#B69B68]" />
+                <span>Хуудасны зураг солих</span>
+              </button>
+            )}
+
+            {/* Custom Image Size & Delete when selected */}
+            {selectedCustomImg && (
+              <div className="flex items-center gap-2 pl-2 border-l border-[#F5F1E9]/20">
+                <span className="text-[10px] uppercase text-[#B69B68]">Хэмжээ:</span>
+                <input
+                  type="range"
+                  min={80}
+                  max={720}
+                  value={selectedCustomImg.width}
+                  onChange={(e) => onResizeCustomImg(Number(e.target.value))}
+                  className="w-20 accent-[#B69B68] cursor-pointer"
+                />
+                <button
+                  type="button"
+                  onClick={onDeleteCustomImg}
+                  className="p-1 text-red-300 hover:text-red-100 cursor-pointer"
+                  title="Нэмсэн зургийг устгах"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Controls */}
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Font Family */}
-            <div className="flex items-center gap-1.5">
+          {/* Typography & Color Controls */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-1">
               <Type className="w-3.5 h-3.5 text-[#B69B68]" />
               <select
                 aria-label="Үсгийн фонт"
@@ -148,7 +214,6 @@ export function EditorialStudioToolbar({
               </select>
             </div>
 
-            {/* Font Size */}
             <select
               aria-label="Үсгийн хэмжээ"
               disabled={!selectedBlockId}
@@ -165,7 +230,6 @@ export function EditorialStudioToolbar({
               <option value="44px">Маш том (44px)</option>
             </select>
 
-            {/* Bold / Italic */}
             <div className="flex items-center border border-[#F5F1E9]/20">
               <button
                 type="button"
@@ -199,7 +263,6 @@ export function EditorialStudioToolbar({
               </button>
             </div>
 
-            {/* Alignment */}
             <div className="flex items-center border border-[#F5F1E9]/20">
               {[
                 { val: "left", icon: AlignLeft },
@@ -222,9 +285,8 @@ export function EditorialStudioToolbar({
               ))}
             </div>
 
-            {/* Text Color */}
             <label
-              className={`inline-flex items-center gap-1.5 text-xs px-2 py-1 border border-[#F5F1E9]/20 cursor-pointer ${
+              className={`inline-flex items-center gap-1 text-xs px-2 py-1 border border-[#F5F1E9]/20 cursor-pointer ${
                 !selectedBlockId ? "opacity-40 pointer-events-none" : ""
               }`}
               title="Бичвэрийн өнгө"
@@ -238,10 +300,8 @@ export function EditorialStudioToolbar({
               />
             </label>
 
-            {/* Page Background Color */}
-            <div className="flex items-center gap-1.5 border-l border-[#F5F1E9]/20 pl-3">
+            <div className="flex items-center gap-1 border-l border-[#F5F1E9]/20 pl-2">
               <Palette className="w-3.5 h-3.5 text-[#B69B68]" />
-              <span className="text-[11px] text-[#DCCFBC] hidden sm:inline">Хуудас:</span>
               {AURA_PALETTE.slice(0, 5).map((sw) => (
                 <button
                   key={sw.hex}
@@ -263,13 +323,11 @@ export function EditorialStudioToolbar({
               />
             </div>
 
-            {/* Reset Position & Reset All */}
             {selectedBlockId && (
               <button
                 type="button"
                 onClick={onResetBlockPosition}
-                className="px-2.5 py-1 text-[11px] border border-[#F5F1E9]/25 hover:bg-[#F5F1E9]/10 cursor-pointer"
-                title="Энэ хэсгийн байрлалыг сэргээх"
+                className="px-2 py-1 text-[11px] border border-[#F5F1E9]/25 hover:bg-[#F5F1E9]/10 cursor-pointer"
               >
                 Байрлал сэргээх
               </button>
@@ -277,24 +335,27 @@ export function EditorialStudioToolbar({
             <button
               type="button"
               onClick={onResetAll}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] border border-red-400/50 text-red-200 hover:bg-red-500/20 cursor-pointer"
-              title="Бүх өөрчлөлтийг анхны эх рүү буцаах"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] border border-red-400/50 text-red-200 hover:bg-red-500/20 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Бүгдийг сэргээх</span>
+              <span>Сэргээх</span>
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Image Picker Modal */}
-      {selectedImageId && (
+      {/* Image Picker Modal (Add or Replace) */}
+      {imagePickerMode && (
         <div className="fixed inset-0 z-[60] bg-[#292B28]/70 backdrop-blur-xs flex items-center justify-center p-4 no-print">
           <div className="bg-[#F5F1E9] text-[#292B28] max-w-2xl w-full p-6 md:p-8 hairline-all shadow-2xl space-y-5 max-h-[88vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#292B28]/15 pb-3">
               <div className="flex items-center gap-2">
                 <ImageIcon className="w-4 h-4 text-[#34483C]" />
-                <h3 className="font-editorial text-2xl">Зураг солих</h3>
+                <h3 className="font-editorial text-2xl">
+                  {imagePickerMode === "add"
+                    ? `Хуудас #${selectedPageId || "1"} дээр зураг нэмэх`
+                    : "Зураг солих"}
+                </h3>
               </div>
               <button
                 type="button"
@@ -305,7 +366,6 @@ export function EditorialStudioToolbar({
               </button>
             </div>
 
-            {/* Upload from computer */}
             <label className="flex items-center justify-center gap-3 p-4 border border-dashed border-[#34483C]/50 bg-[#FFFFFF]/70 hover:bg-[#FFFFFF] cursor-pointer text-sm text-[#34483C]">
               <Upload className="w-4 h-4" />
               <span>Компьютероос шинэ зураг оруулах (JPG / PNG / WebP)</span>
@@ -317,7 +377,6 @@ export function EditorialStudioToolbar({
               />
             </label>
 
-            {/* Built-in AURA Gallery */}
             <div className="space-y-2">
               <p className="text-[11px] tracking-[0.16em] uppercase text-[#292B28]/60">
                 Эсвэл AURA зургийн сангаас сонгох
@@ -327,7 +386,7 @@ export function EditorialStudioToolbar({
                   <button
                     key={img}
                     type="button"
-                    onClick={() => onReplaceImage(assetUrl(img))}
+                    onClick={() => onPickImage(assetUrl(img))}
                     className="aspect-[4/3] overflow-hidden border border-[#292B28]/15 hover:border-[#34483C] hover:scale-[1.02] transition-all cursor-pointer"
                   >
                     <img

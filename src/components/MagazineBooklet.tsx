@@ -161,7 +161,7 @@ export function MagazineBooklet({ profile = "digital" }: MagazineBookletProps) {
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 pointer-events-none"
           style={{
             background:
               "linear-gradient(to bottom, rgba(25,28,26,0.52) 0%, rgba(25,28,26,0.12) 45%, rgba(25,28,26,0.84) 100%)",
