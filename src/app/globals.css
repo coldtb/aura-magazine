@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+:root {
+  --aura-ivory: #F5F1E9;
+  --aura-sand: #DCCFBC;
+  --aura-sage: #A3AA96;
+  --aura-forest: #34483C;
+  --aura-gold: #B69B68;
+  --aura-charcoal: #292B28;
+  --aura-white: #FFFFFF;
+}
+
+@theme inline {
+  --color-ivory: var(--aura-ivory);
+  --color-sand: var(--aura-sand);
+  --color-sage: var(--aura-sage);
+  --color-forest: var(--aura-forest);
+  --color-gold: var(--aura-gold);
+  --color-charcoal: var(--aura-charcoal);
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--aura-ivory);
+  color: var(--aura-charcoal);
+}
+
+body {
+  background-color: var(--aura-ivory);
+  color: var(--aura-charcoal);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Editorial Drop Cap inspired by Kinfolk & Cereal */
+.editorial-dropcap::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-size: 3.75rem;
+  line-height: 0.85;
+  padding-right: 0.65rem;
+  padding-top: 0.2rem;
+  color: var(--aura-forest);
+  font-weight: 400;
+}
+
+.hairline-b {
+  border-bottom: 1px solid rgba(41, 43, 40, 0.14);
+}
+
+.hairline-t {
+  border-top: 1px solid rgba(41, 43, 40, 0.14);
+}
+
+.hairline-all {
+  border: 1px solid rgba(41, 43, 40, 0.14);
+}
+
+.editorial-img-wrap {
+  overflow: hidden;
+  background-color: var(--aura-sand);
+}
+
+.editorial-img-wrap img {
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-img-wrap:hover img {
+  transform: scale(1.03);
+}
+
+::selection {
+  background-color: var(--aura-sand);
+  color: var(--aura-charcoal);
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
