@@ -18,6 +18,17 @@ export function NewsletterForm({ compact = false }: NewsletterFormProps) {
     e.preventDefault();
     if (!email.trim()) return;
 
+    if (process.env.NEXT_PUBLIC_BASE_PATH) {
+      setStatus("error");
+      setMessage(
+        t(
+          "GitHub Pages статик орчинд серверийн бүртгэл идэвхгүй байна. Та editorial@aura-magazine.mn хаягаар холбогдоно уу.",
+          "Newsletter backend is not active on static GitHub Pages hosting. Please contact editorial@aura-magazine.mn."
+        )
+      );
+      return;
+    }
+
     setStatus("loading");
     setMessage("");
 

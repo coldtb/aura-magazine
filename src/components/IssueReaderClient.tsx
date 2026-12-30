@@ -14,6 +14,7 @@ import {
 import { ALL_ARTICLES } from "@/data/articles";
 import { ISSUE_001_SECTIONS } from "@/data/categories";
 import { useLanguage } from "@/context/LanguageContext";
+import { assetUrl, pdfDownloadUrl } from "@/lib/paths";
 
 export function IssueReaderClient() {
   const { t } = useLanguage();
@@ -42,13 +43,13 @@ export function IssueReaderClient() {
   const handleDownloadPdf = async () => {
     setDownloadingPdf(true);
     try {
-      const res = await fetch("/api/issue/001/pdf");
+      const res = await fetch(pdfDownloadUrl("digital"));
       if (!res.ok) throw new Error("PDF generation failed");
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "AURA-Issue-001-The-Inner-Universe.pdf";
+      a.download = "AURA-Issue-001-Digital.pdf";
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -129,7 +130,7 @@ export function IssueReaderClient() {
             <>
               <div className="relative min-h-[380px] lg:min-h-[680px] bg-[#292B28]">
                 <img
-                  src="/images/mountain-dawn-hero.jpg"
+                  src={assetUrl("/images/mountain-dawn-hero.jpg")}
                   alt="AURA Дугаар 001 Хавтас"
                   className="absolute inset-0 w-full h-full object-cover"
                 />
@@ -246,7 +247,7 @@ export function IssueReaderClient() {
             <>
               <div className="relative min-h-[340px] lg:min-h-[680px] bg-[#292B28] flex flex-col justify-end">
                 <img
-                  src={activeArticle.heroImage}
+                  src={assetUrl(activeArticle.heroImage)}
                   alt={activeArticle.heroAlt}
                   className="absolute inset-0 w-full h-full object-cover"
                 />

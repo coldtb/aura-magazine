@@ -8,6 +8,7 @@ import { CATEGORIES, DAILY_QUOTES } from "@/data/categories";
 import { useLanguage } from "@/context/LanguageContext";
 import { ArticleCard } from "@/components/ArticleCard";
 import { NewsletterForm } from "@/components/NewsletterForm";
+import { assetUrl } from "@/lib/paths";
 
 export default function HomePage() {
   const { lang, t } = useLanguage();
@@ -24,7 +25,7 @@ export default function HomePage() {
       {/* B. CINEMATIC EDITORIAL HERO */}
       <section className="relative w-full min-h-[84vh] flex items-end bg-[#292B28] overflow-hidden">
         <img
-          src="/images/mountain-dawn-hero.jpg"
+          src={assetUrl("/images/mountain-dawn-hero.jpg")}
           alt="Өглөөний манан дундах уулс ба нам гүм байгаль"
           className="absolute inset-0 w-full h-full object-cover object-center opacity-85"
         />
@@ -200,7 +201,7 @@ export default function HomePage() {
                   </div>
                   <div className="editorial-img-wrap aspect-[16/10]">
                     <img
-                      src={cat.image}
+                      src={assetUrl(cat.image)}
                       alt={lang === "mn" ? cat.titleMn : cat.titleEn}
                       className="w-full h-full object-cover"
                       loading="lazy"
@@ -224,7 +225,7 @@ export default function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center bg-[#FFFFFF] p-6 md:p-12 hairline-all">
           <div className="lg:col-span-5 editorial-img-wrap aspect-[4/5]">
             <img
-              src="/images/misty-shore-stillness.jpg"
+              src={assetUrl("/images/misty-shore-stillness.jpg")}
               alt="Манан дундах нам гүм эрэг"
               className="w-full h-full object-cover"
             />

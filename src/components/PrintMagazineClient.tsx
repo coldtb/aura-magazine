@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft, Printer, Download } from "lucide-react";
 import { MagazineBooklet } from "./MagazineBooklet";
+import { pdfDownloadUrl } from "@/lib/paths";
 
 export function PrintMagazineClient() {
   return (
@@ -26,7 +27,7 @@ export function PrintMagazineClient() {
 
         <div className="flex flex-wrap items-center gap-3">
           <a
-            href="/api/issue/001/pdf?profile=digital"
+            href={pdfDownloadUrl("digital")}
             download="AURA-Issue-001-Digital.pdf"
             className="inline-flex items-center gap-2 px-4 py-2 border border-[#292B28]/25 text-[11px] tracking-[0.15em] uppercase text-[#292B28] hover:border-[#34483C]"
           >
@@ -34,7 +35,7 @@ export function PrintMagazineClient() {
             <span>Digital PDF</span>
           </a>
           <a
-            href="/api/issue/001/pdf?profile=print"
+            href={pdfDownloadUrl("print")}
             download="AURA-Issue-001-Print.pdf"
             className="inline-flex items-center gap-2 px-4 py-2 border border-[#34483C] text-[11px] tracking-[0.15em] uppercase text-[#34483C] hover:bg-[#34483C] hover:text-[#F5F1E9] transition-colors"
           >

@@ -18,6 +18,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useBookmarks } from "@/context/BookmarkContext";
 import { ReadingProgress } from "./ReadingProgress";
 import { ArticleCard } from "./ArticleCard";
+import { assetUrl } from "@/lib/paths";
 
 interface ArticleReaderClientProps {
   article: Article;
@@ -141,7 +142,7 @@ export function ArticleReaderClient({
           <figure>
             <div className="editorial-img-wrap aspect-[16/9] md:aspect-[21/10] bg-[#DCCFBC]">
               <img
-                src={article.heroImage}
+                src={assetUrl(article.heroImage)}
                 alt={article.heroAlt}
                 className="w-full h-full object-cover"
               />
@@ -234,7 +235,7 @@ export function ArticleReaderClient({
                   <figure className="my-10">
                     <div className="editorial-img-wrap aspect-[16/10]">
                       <img
-                        src={article.secondaryImage}
+                        src={assetUrl(article.secondaryImage)}
                         alt={article.secondaryAlt || article.title}
                         className="w-full h-full object-cover"
                       />

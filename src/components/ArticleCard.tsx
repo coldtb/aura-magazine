@@ -7,6 +7,7 @@ import { Article } from "@/types/magazine";
 import { useLanguage } from "@/context/LanguageContext";
 import { useBookmarks } from "@/context/BookmarkContext";
 import { EPISTEMIC_META } from "@/data/categories";
+import { assetUrl } from "@/lib/paths";
 
 interface ArticleCardProps {
   article: Article;
@@ -29,7 +30,7 @@ export function ArticleCard({
       <div className="relative">
         <Link href={`/articles/${article.slug}`} className="block editorial-img-wrap">
           <img
-            src={article.heroImage}
+            src={assetUrl(article.heroImage)}
             alt={article.heroAlt}
             className={`w-full ${aspectClass} object-cover`}
             loading="lazy"

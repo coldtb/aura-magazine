@@ -2,6 +2,7 @@ import React from "react";
 import { ALL_ARTICLES } from "@/data/articles";
 import { ISSUE_001_SECTIONS } from "@/data/categories";
 import { Article } from "@/types/magazine";
+import { assetUrl } from "@/lib/paths";
 
 interface MagazineBookletProps {
   profile?: "digital" | "print";
@@ -155,7 +156,7 @@ export function MagazineBooklet({ profile = "digital" }: MagazineBookletProps) {
       {/* PAGE 01: PREMIUM COVER */}
       <section className="mag-page relative bg-[#292B28] text-[#F5F1E9] overflow-hidden flex flex-col justify-between p-[18mm]">
         <img
-          src="/images/mountain-dawn-hero.jpg"
+          src={assetUrl("/images/mountain-dawn-hero.jpg")}
           alt="AURA Дугаар 001 Хавтас"
           className="absolute inset-0 w-full h-full object-cover"
         />
@@ -448,7 +449,7 @@ export function MagazineBooklet({ profile = "digital" }: MagazineBookletProps) {
                 <div className="col-span-6">
                   <div className="aspect-[3/4] w-full overflow-hidden">
                     <img
-                      src={opener.image}
+                      src={assetUrl(opener.image)}
                       alt={opener.titleMn}
                       className="w-full h-full object-cover"
                     />
@@ -480,7 +481,7 @@ export function MagazineBooklet({ profile = "digital" }: MagazineBookletProps) {
             {sec.slug === "section-01-yoga" && (
               <VisualPausePage
                 pageNumber={secPage + 1 + secArticles.length * 2}
-                image="/images/terrace-morning-light.jpg"
+                image={assetUrl("/images/terrace-morning-light.jpg")}
                 quote="Хөдөлгөөн бүр амьсгалтай ууссан тэр мөчид бие махбод ч бас чимээгүй бодол болж хувирдаг."
                 caption="Өглөөний гэрэл ба тайван орон зай · Бүлэг 01"
               />
@@ -488,7 +489,7 @@ export function MagazineBooklet({ profile = "digital" }: MagazineBookletProps) {
             {sec.slug === "section-03-subconscious" && (
               <VisualPausePage
                 pageNumber={secPage + 1 + secArticles.length * 2}
-                image="/images/zen-garden-stones.jpg"
+                image={assetUrl("/images/zen-garden-stones.jpg")}
                 quote="Өдөөгч болон хариу үйлдлийн хооронд орон зай бий. Чухам тэр орон зайд л бидний сонгох эрх чөлөө оршдог."
                 caption="Элс болон чулуун тэгш хэм · Бүлэг 03"
               />
@@ -496,7 +497,7 @@ export function MagazineBooklet({ profile = "digital" }: MagazineBookletProps) {
             {sec.slug === "section-05-holistic-living" && (
               <VisualPausePage
                 pageNumber={secPage + 1 + secArticles.length * 2}
-                image="/images/tea-ceremony-stillness.jpg"
+                image={assetUrl("/images/tea-ceremony-stillness.jpg")}
                 quote="Бид өдрүүдээ хэрхэн өнгөрөөж байна, яг тийм л амьдралыг бүтээж байдаг."
                 caption="Энгийн зан үйлийн гоо зүй · Бүлэг 05"
               />
@@ -670,7 +671,7 @@ function ArticlePages({
           <div className="my-auto space-y-5">
             <div className="aspect-[16/9] w-full overflow-hidden bg-[#DCCFBC]">
               <img
-                src={article.heroImage}
+                src={assetUrl(article.heroImage)}
                 alt={article.heroAlt}
                 className="w-full h-full object-cover"
               />
@@ -705,7 +706,7 @@ function ArticlePages({
             <div className="col-span-5 flex flex-col justify-between space-y-3">
               <div className="flex-1 overflow-hidden bg-[#DCCFBC]">
                 <img
-                  src={article.heroImage}
+                  src={assetUrl(article.heroImage)}
                   alt={article.heroAlt}
                   className="w-full h-full object-cover min-h-[155mm]"
                 />
@@ -773,7 +774,7 @@ function ArticlePages({
             </div>
             <div className="aspect-[16/8.5] w-full overflow-hidden bg-[#DCCFBC]">
               <img
-                src={article.heroImage}
+                src={assetUrl(article.heroImage)}
                 alt={article.heroAlt}
                 className="w-full h-full object-cover"
               />
