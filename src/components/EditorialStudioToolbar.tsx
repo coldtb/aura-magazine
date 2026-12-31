@@ -37,6 +37,7 @@ export interface CustomImageItem {
   x: number;
   y: number;
   width: number;
+  height?: number;
 }
 
 export interface StudioState {
@@ -174,14 +175,14 @@ export function EditorialStudioToolbar({
             {/* Custom Image Size & Delete when selected */}
             {selectedCustomImg && (
               <div className="flex items-center gap-2 pl-2 border-l border-[#F5F1E9]/20">
-                <span className="text-[10px] uppercase text-[#B69B68]">Хэмжээ:</span>
+                <span className="text-[10px] uppercase text-[#B69B68]">Өргөн:</span>
                 <input
                   type="range"
-                  min={80}
-                  max={720}
+                  min={40}
+                  max={850}
                   value={selectedCustomImg.width}
                   onChange={(e) => onResizeCustomImg(Number(e.target.value))}
-                  className="w-20 accent-[#B69B68] cursor-pointer"
+                  className="w-24 accent-[#B69B68] cursor-pointer"
                 />
                 <button
                   type="button"

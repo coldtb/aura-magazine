@@ -39,7 +39,7 @@ export function PrintMagazineClient() {
   const [imagePickerMode, setImagePickerMode] = useState<"replace" | "add" | null>(null);
 
   const dragRef = useRef<{
-    kind: "block" | "customImg";
+    kind: "block" | "customImg" | "resizeSe" | "resizeE" | "resizeS";
     id: string;
     pageId?: string;
     el: HTMLElement;
@@ -47,6 +47,8 @@ export function PrintMagazineClient() {
     startY: number;
     origX: number;
     origY: number;
+    origW?: number;
+    origH?: number;
   } | null>(null);
 
   // Load saved edits from localStorage
@@ -214,7 +216,42 @@ export function PrintMagazineClient() {
     if (!editMode) return;
     const target = e.target as HTMLElement;
 
-    // Custom added images are always draggable in editMode
+    // 1. Check resize handles on custom added images first
+    const resizeHandle = target.closest<HTMLElement>("[data-resize-kind]");
+    if (
+      resizeHandle?.dataset.resizeKind &&
+      resizeHandle.dataset.customImgId &&
+      resizeHandle.dataset.customPageId
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      const kind = resizeHandle.dataset.resizeKind as "resizeSe" | "resizeE" | "resizeS";
+      const id = resizeHandle.dataset.customImgId;
+      const pageId = resizeHandle.dataset.customPageId;
+      const wrap = resizeHandle.closest<HTMLElement>("[data-custom-img-id]");
+      const item = (studio.customImages[pageId] || []).find((c) => c.id === id);
+      if (!wrap || !item) return;
+
+      setSelectedCustomImgId(id);
+      setSelectedPageId(pageId);
+
+      dragRef.current = {
+        kind,
+        id,
+        pageId,
+        el: wrap,
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: item.x,
+        origY: item.y,
+        origW: item.width,
+        origH: item.height || wrap.getBoundingClientRect().height,
+      };
+      resizeHandle.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    // 2. Custom added images are always draggable in editMode
     const customWrap = target.closest<HTMLElement>("[data-custom-img-id]");
     if (customWrap?.dataset.customImgId && customWrap.dataset.customPageId) {
       e.preventDefault();
@@ -266,8 +303,35 @@ export function PrintMagazineClient() {
   const handlePointerMove = (e: React.PointerEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const nx = drag.origX + (e.clientX - drag.startX);
-    const ny = drag.origY + (e.clientY - drag.startY);
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+
+    if (drag.kind === "resizeSe") {
+      const nextW = Math.max(40, Math.min(900, Math.round((drag.origW || 260) + dx)));
+      drag.el.style.width = `${nextW}px`;
+      if (drag.origH) {
+        const imgEl = drag.el.querySelector("img");
+        if (imgEl && imgEl.style.height && imgEl.style.height !== "auto") {
+          const nextH = Math.max(40, Math.min(1150, Math.round(drag.origH + dy)));
+          imgEl.style.height = `${nextH}px`;
+        }
+      }
+      return;
+    }
+    if (drag.kind === "resizeE") {
+      const nextW = Math.max(40, Math.min(900, Math.round((drag.origW || 260) + dx)));
+      drag.el.style.width = `${nextW}px`;
+      return;
+    }
+    if (drag.kind === "resizeS") {
+      const nextH = Math.max(40, Math.min(1150, Math.round((drag.origH || 200) + dy)));
+      const imgEl = drag.el.querySelector("img");
+      if (imgEl) imgEl.style.height = `${nextH}px`;
+      return;
+    }
+
+    const nx = drag.origX + dx;
+    const ny = drag.origY + dy;
     if (drag.kind === "customImg") {
       drag.el.style.left = `${nx}px`;
       drag.el.style.top = `${ny}px`;
@@ -279,13 +343,49 @@ export function PrintMagazineClient() {
   const handlePointerUp = (e: React.PointerEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const nx = Math.round(drag.origX + (e.clientX - drag.startX));
-    const ny = Math.round(drag.origY + (e.clientY - drag.startY));
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
     try {
-      drag.el.releasePointerCapture(e.pointerId);
+      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {
       // Ignore
     }
+
+    if (
+      (drag.kind === "resizeSe" || drag.kind === "resizeE" || drag.kind === "resizeS") &&
+      drag.pageId
+    ) {
+      const pageId = drag.pageId;
+      const id = drag.id;
+      const nextW =
+        drag.kind === "resizeS"
+          ? drag.origW || 260
+          : Math.max(40, Math.min(900, Math.round((drag.origW || 260) + dx)));
+      const imgEl = drag.el.querySelector("img");
+      const hasExplicitH =
+        drag.kind === "resizeS" ||
+        (drag.kind === "resizeSe" && imgEl?.style.height && imgEl.style.height !== "auto");
+      const nextH = hasExplicitH
+        ? Math.max(40, Math.min(1150, Math.round((drag.origH || 200) + dy)))
+        : undefined;
+
+      setStudio((prev) => ({
+        ...prev,
+        customImages: {
+          ...prev.customImages,
+          [pageId]: (prev.customImages[pageId] || []).map((c) =>
+            c.id === id
+              ? { ...c, width: nextW, ...(nextH !== undefined ? { height: nextH } : {}) }
+              : c
+          ),
+        },
+      }));
+      dragRef.current = null;
+      return;
+    }
+
+    const nx = Math.round(drag.origX + dx);
+    const ny = Math.round(drag.origY + dy);
 
     if (drag.kind === "customImg" && drag.pageId) {
       const pageId = drag.pageId;
@@ -557,14 +657,49 @@ export function PrintMagazineClient() {
                   outline:
                     editMode && selectedCustomImgId === item.id
                       ? "2px solid #B69B68"
+                      : editMode
+                      ? "1px dashed rgba(182,155,104,0.6)"
                       : "none",
                 }}
               >
                 <img
                   src={item.src}
                   alt="Нэмсэн зураг"
-                  className="w-full h-auto object-cover shadow-md pointer-events-none"
+                  style={{
+                    height: item.height ? `${item.height}px` : "auto",
+                  }}
+                  className="w-full object-cover shadow-md pointer-events-none block"
                 />
+
+                {/* Corner & Edge Drag-to-Resize Handles in Edit Mode */}
+                {editMode && (
+                  <>
+                    {/* Right Edge Width Handle */}
+                    <div
+                      data-resize-kind="resizeE"
+                      data-custom-img-id={item.id}
+                      data-custom-page-id={pageId}
+                      title="Өргөнийг чирж өөрчлөх"
+                      className="no-print absolute top-1/2 -right-2 -translate-y-1/2 w-3.5 h-8 bg-[#B69B68] border border-[#292B28] cursor-ew-resize shadow"
+                    />
+                    {/* Bottom Edge Height Handle */}
+                    <div
+                      data-resize-kind="resizeS"
+                      data-custom-img-id={item.id}
+                      data-custom-page-id={pageId}
+                      title="Өндрийг чирж өөрчлөх"
+                      className="no-print absolute -bottom-2 left-1/2 -translate-x-1/2 w-8 h-3.5 bg-[#B69B68] border border-[#292B28] cursor-ns-resize shadow"
+                    />
+                    {/* Bottom-Right Corner Handle */}
+                    <div
+                      data-resize-kind="resizeSe"
+                      data-custom-img-id={item.id}
+                      data-custom-page-id={pageId}
+                      title="Булангаас чирж хэмжээ өөрчлөх"
+                      className="no-print absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-[#34483C] border-2 border-[#F5F1E9] cursor-nwse-resize shadow"
+                    />
+                  </>
+                )}
               </div>
             ))}
           </div>,
