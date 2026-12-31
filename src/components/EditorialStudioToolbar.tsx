@@ -38,6 +38,7 @@ export interface CustomImageItem {
   y: number;
   width: number;
   height?: number;
+  layer?: "back" | "front";
 }
 
 export interface StudioState {
@@ -99,6 +100,7 @@ interface EditorialStudioToolbarProps {
   onOpenReplacePageImage: () => void;
   onPickImage: (src: string) => void;
   onResizeCustomImg: (width: number) => void;
+  onToggleCustomImgLayer: () => void;
   onDeleteCustomImg: () => void;
   onResetBlockPosition: () => void;
   onResetAll: () => void;
@@ -119,6 +121,7 @@ export function EditorialStudioToolbar({
   onOpenReplacePageImage,
   onPickImage,
   onResizeCustomImg,
+  onToggleCustomImgLayer,
   onDeleteCustomImg,
   onResetBlockPosition,
   onResetAll,
@@ -184,6 +187,14 @@ export function EditorialStudioToolbar({
                   onChange={(e) => onResizeCustomImg(Number(e.target.value))}
                   className="w-24 accent-[#B69B68] cursor-pointer"
                 />
+                <button
+                  type="button"
+                  onClick={onToggleCustomImgLayer}
+                  className="px-2 py-0.5 text-[10px] border border-[#F5F1E9]/30 text-[#F5F1E9] hover:border-[#B69B68] cursor-pointer"
+                  title="Зургийг бичвэрийн ард эсвэл урд байрлуулах"
+                >
+                  {selectedCustomImg.layer === "front" ? "Урд байна" : "Ард байна"}
+                </button>
                 <button
                   type="button"
                   onClick={onDeleteCustomImg}
