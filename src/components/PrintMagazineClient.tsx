@@ -101,6 +101,24 @@ export function PrintMagazineClient() {
         pageEl.style.backgroundColor = studio.pageBg[pageId];
       }
 
+      // Ensure all direct page content (including RunningHeader & RunningFooter) sits above z-5 background photos
+      Array.from(pageEl.children).forEach((child) => {
+        const cEl = child as HTMLElement;
+        if (
+          cEl.dataset.customImgId ||
+          cEl.dataset.customOverlayId ||
+          cEl.dataset.customImgLayer
+        ) {
+          return;
+        }
+        if (getComputedStyle(cEl).position === "static") {
+          cEl.style.position = "relative";
+        }
+        if (!cEl.style.zIndex || Number(cEl.style.zIndex) < 15) {
+          cEl.style.zIndex = "15";
+        }
+      });
+
       const blocks = Array.from(
         pageEl.querySelectorAll<HTMLElement>("h1, h2, h3, p, blockquote, li")
       );
@@ -739,7 +757,7 @@ export function PrintMagazineClient() {
                           : "1px dashed rgba(182,155,104,0.65)",
                       }}
                     >
-                      {/* Top-left Drag Pill (always grabbable even when photo is behind text!) */}
+                      {/* Top-left Drag Pill inside frame so it never clips at page top */}
                       <div
                         onPointerDown={(e) => {
                           e.preventDefault();
@@ -764,7 +782,7 @@ export function PrintMagazineClient() {
                           );
                         }}
                         style={{ pointerEvents: "auto", touchAction: "none" }}
-                        className="absolute -top-6 left-0 px-2 py-0.5 bg-[#292B28] text-[#F5F1E9] text-[10px] tracking-wider uppercase cursor-grab shadow border border-[#B69B68]/60"
+                        className="absolute top-1.5 left-1.5 px-2 py-0.5 bg-[#292B28]/90 text-[#F5F1E9] text-[10px] tracking-wider uppercase cursor-grab shadow border border-[#B69B68]/70"
                       >
                         ⋮⋮ Зөөх
                       </div>
