@@ -96,6 +96,8 @@ interface EditorialStudioToolbarProps {
   currentPageBg: string;
   onUpdateBlockStyle: (patch: Partial<BlockStyle>) => void;
   onUpdatePageBg: (color: string) => void;
+  onApplyPageBgToAll: (color: string) => void;
+  onApplyFontToAll: (fontFamily: string) => void;
   onOpenAddImage: () => void;
   onOpenReplacePageImage: () => void;
   onPickImage: (src: string) => void;
@@ -117,6 +119,8 @@ export function EditorialStudioToolbar({
   currentPageBg,
   onUpdateBlockStyle,
   onUpdatePageBg,
+  onApplyPageBgToAll,
+  onApplyFontToAll,
   onOpenAddImage,
   onOpenReplacePageImage,
   onPickImage,
@@ -224,6 +228,16 @@ export function EditorialStudioToolbar({
                 <option value="Georgia, serif">Georgia (Сонгодог)</option>
                 <option value="monospace">Monospace</option>
               </select>
+              {selectedBlockId && currentBlockStyle.fontFamily && (
+                <button
+                  type="button"
+                  onClick={() => onApplyFontToAll(currentBlockStyle.fontFamily!)}
+                  className="px-1.5 py-0.5 text-[10px] border border-[#B69B68]/60 text-[#DCCFBC] hover:bg-[#B69B68] hover:text-[#292B28] cursor-pointer"
+                  title="Энэ фонтыг бүх 46 хуудсанд хэрэглэх"
+                >
+                  Бүх хуудсанд
+                </button>
+              )}
             </div>
 
             <select
@@ -333,6 +347,16 @@ export function EditorialStudioToolbar({
                 onChange={(e) => onUpdatePageBg(e.target.value)}
                 className="w-5 h-5 bg-transparent border-0 cursor-pointer disabled:opacity-40"
               />
+              {currentPageBg && (
+                <button
+                  type="button"
+                  onClick={() => onApplyPageBgToAll(currentPageBg)}
+                  className="px-1.5 py-0.5 text-[10px] border border-[#B69B68]/60 text-[#DCCFBC] hover:bg-[#B69B68] hover:text-[#292B28] cursor-pointer"
+                  title="Энэ өнгийг бүх 46 хуудсанд хэрэглэх"
+                >
+                  Бүгдэд
+                </button>
+              )}
             </div>
 
             {selectedBlockId && (

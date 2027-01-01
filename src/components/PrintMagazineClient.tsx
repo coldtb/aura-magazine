@@ -98,16 +98,17 @@ export function PrintMagazineClient() {
       elMap[pageId] = pageEl;
 
       if (studio.pageBg[pageId]) {
-        pageEl.style.backgroundColor = studio.pageBg[pageId];
+        pageEl.style.setProperty("background-color", studio.pageBg[pageId], "important");
       }
 
-      // Ensure all direct page content (including RunningHeader & RunningFooter) sits above z-5 background photos
+      // Ensure all direct page content (including RunningHeader, RunningFooter & Cover wrappers) sits above z-5 background photos
       Array.from(pageEl.children).forEach((child) => {
         const cEl = child as HTMLElement;
         if (
           cEl.dataset.customImgId ||
           cEl.dataset.customOverlayId ||
-          cEl.dataset.customImgLayer
+          cEl.dataset.customImgLayer ||
+          cEl.tagName === "IMG"
         ) {
           return;
         }
@@ -120,10 +121,18 @@ export function PrintMagazineClient() {
       });
 
       const blocks = Array.from(
-        pageEl.querySelectorAll<HTMLElement>("h1, h2, h3, p, blockquote, li")
-      );
+        pageEl.querySelectorAll<HTMLElement>("h1, h2, h3, p, blockquote, li, span")
+      ).filter((el) => {
+        if (el.closest("[data-custom-img-layer]") || el.closest("[data-custom-overlay-id]")) {
+          return false;
+        }
+        // Skip blockquote wrapper if it already contains a <p> so there is no double selection
+        if (el.tagName === "BLOCKQUOTE" && el.querySelector("p")) return false;
+        // Only include <span> if it's a direct text leaf inside RunningHeader/RunningFooter or standalone label (not inside p/h/li)
+        if (el.tagName === "SPAN" && el.closest("h1, h2, h3, p, li")) return false;
+        return (el.textContent || "").trim().length > 0;
+      });
       blocks.forEach((el, bIdx) => {
-        if (el.closest("[data-custom-img-layer]")) return;
         const blockId = `p${pageId}-b${bIdx}`;
         el.dataset.studioBlock = blockId;
         if (getComputedStyle(el).position === "static") {
@@ -453,6 +462,33 @@ export function PrintMagazineClient() {
     setStudio((prev) => ({
       ...prev,
       pageBg: { ...prev.pageBg, [selectedPageId]: color },
+    }));
+  };
+
+  const applyPageBgToAll = (color: string) => {
+    const nextBg: Record<string, string> = {};
+    Object.keys(pageElements).forEach((pId) => {
+      nextBg[pId] = color;
+    });
+    setStudio((prev) => ({
+      ...prev,
+      pageBg: { ...prev.pageBg, ...nextBg },
+    }));
+  };
+
+  const applyFontToAll = (fontFamily: string) => {
+    const root = containerRef.current;
+    if (!root) return;
+    const nextStyles: Record<string, BlockStyle> = { ...studio.blockStyles };
+    root.querySelectorAll<HTMLElement>("[data-studio-block]").forEach((el) => {
+      const id = el.dataset.studioBlock;
+      if (id) {
+        nextStyles[id] = { ...(nextStyles[id] || {}), fontFamily };
+      }
+    });
+    setStudio((prev) => ({
+      ...prev,
+      blockStyles: nextStyles,
     }));
   };
 
@@ -897,6 +933,8 @@ export function PrintMagazineClient() {
           currentPageBg={(selectedPageId && studio.pageBg[selectedPageId]) || ""}
           onUpdateBlockStyle={updateSelectedBlockStyle}
           onUpdatePageBg={updateSelectedPageBg}
+          onApplyPageBgToAll={applyPageBgToAll}
+          onApplyFontToAll={applyFontToAll}
           onOpenAddImage={() => setImagePickerMode("add")}
           onOpenReplacePageImage={handleOpenReplacePageImage}
           onPickImage={handlePickImage}
