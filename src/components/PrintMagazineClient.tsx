@@ -235,26 +235,33 @@ export function PrintMagazineClient() {
       if (!drag) return;
       const dx = ev.clientX - drag.startX;
       const dy = ev.clientY - drag.startY;
+      const overlayEl = drag.el.parentElement?.querySelector<HTMLElement>(
+        `[data-custom-overlay-id="${drag.id}"]`
+      );
 
       if (drag.kind === "resizeSe") {
         const nextW = Math.max(40, Math.min(900, Math.round((drag.origW || 260) + dx)));
         drag.el.style.width = `${nextW}px`;
+        if (overlayEl) overlayEl.style.width = `${nextW}px`;
         const imgEl = drag.el.querySelector("img");
         if (imgEl && drag.origH && drag.origW) {
           const nextH = Math.max(40, Math.min(1150, Math.round(nextW * (drag.origH / drag.origW))));
           imgEl.style.height = `${nextH}px`;
+          if (overlayEl) overlayEl.style.height = `${nextH}px`;
         }
         return;
       }
       if (drag.kind === "resizeE") {
         const nextW = Math.max(40, Math.min(900, Math.round((drag.origW || 260) + dx)));
         drag.el.style.width = `${nextW}px`;
+        if (overlayEl) overlayEl.style.width = `${nextW}px`;
         return;
       }
       if (drag.kind === "resizeS") {
         const nextH = Math.max(40, Math.min(1150, Math.round((drag.origH || 200) + dy)));
         const imgEl = drag.el.querySelector("img");
         if (imgEl) imgEl.style.height = `${nextH}px`;
+        if (overlayEl) overlayEl.style.height = `${nextH}px`;
         return;
       }
 
@@ -263,6 +270,10 @@ export function PrintMagazineClient() {
       if (drag.kind === "customImg") {
         drag.el.style.left = `${nx}px`;
         drag.el.style.top = `${ny}px`;
+        if (overlayEl) {
+          overlayEl.style.left = `${nx}px`;
+          overlayEl.style.top = `${ny}px`;
+        }
       } else {
         drag.el.style.transform = `translate(${nx}px, ${ny}px)`;
       }
@@ -649,69 +660,206 @@ export function PrintMagazineClient() {
         if (!pageEl || !items.length) return null;
         return createPortal(
           <div data-custom-img-layer="true" className="contents">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                data-custom-img-id={item.id}
-                data-custom-page-id={pageId}
-                style={{
-                  position: "absolute",
-                  left: `${item.x}px`,
-                  top: `${item.y}px`,
-                  width: `${item.width}px`,
-                  zIndex: item.layer === "front" ? 30 : 5,
-                  touchAction: "none",
-                  userSelect: "none",
-                  cursor: editMode ? "grab" : "default",
-                  outline:
-                    editMode && selectedCustomImgId === item.id
-                      ? "2px solid #B69B68"
-                      : editMode
-                      ? "1px dashed rgba(182,155,104,0.6)"
-                      : "none",
-                }}
-              >
-                <img
-                  src={item.src}
-                  alt="Нэмсэн зураг"
-                  draggable={false}
-                  style={{
-                    height: item.height ? `${item.height}px` : "auto",
-                  }}
-                  className="w-full object-cover shadow-md pointer-events-none block"
-                />
+            {items.map((item) => {
+              const isSelected = editMode && selectedCustomImgId === item.id;
+              return (
+                <React.Fragment key={item.id}>
+                  {/* 1. Actual Image Layer (Behind text by default: z-5, or z-30 if front) */}
+                  <div
+                    data-custom-img-id={item.id}
+                    data-custom-page-id={pageId}
+                    onPointerDown={(e) => {
+                      if (!editMode) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setSelectedCustomImgId(item.id);
+                      setSelectedPageId(pageId);
+                      const wrap = e.currentTarget;
+                      startWindowDrag(
+                        "customImg",
+                        item.id,
+                        wrap,
+                        e.clientX,
+                        e.clientY,
+                        item.x,
+                        item.y,
+                        undefined,
+                        undefined,
+                        pageId
+                      );
+                    }}
+                    style={{
+                      position: "absolute",
+                      left: `${item.x}px`,
+                      top: `${item.y}px`,
+                      width: `${item.width}px`,
+                      zIndex: item.layer === "front" ? 30 : 5,
+                      touchAction: "none",
+                      userSelect: "none",
+                      cursor: editMode ? "grab" : "default",
+                    }}
+                  >
+                    <img
+                      src={item.src}
+                      alt="Нэмсэн зураг"
+                      draggable={false}
+                      onLoad={(e) => {
+                        const h = Math.round(e.currentTarget.getBoundingClientRect().height);
+                        if (h > 10 && !item.height) {
+                          const ov = pageEl.querySelector<HTMLElement>(
+                            `[data-custom-overlay-id="${item.id}"]`
+                          );
+                          if (ov) ov.style.height = `${h}px`;
+                        }
+                      }}
+                      style={{
+                        height: item.height ? `${item.height}px` : "auto",
+                      }}
+                      className="w-full object-cover shadow-md pointer-events-none block"
+                    />
+                  </div>
 
-                {/* Corner & Edge Drag-to-Resize Handles in Edit Mode */}
-                {editMode && (
-                  <>
+                  {/* 2. Separate High-Z Handle Overlay (z-65) so handles are NEVER trapped behind text! */}
+                  {editMode && (
                     <div
-                      data-resize-kind="resizeE"
-                      data-custom-img-id={item.id}
-                      data-custom-page-id={pageId}
-                      title="Өргөнийг чирж өөрчлөх"
-                      style={{ touchAction: "none", zIndex: 45 }}
-                      className="no-print absolute top-1/2 -right-2 -translate-y-1/2 w-3.5 h-8 bg-[#B69B68] border border-[#292B28] cursor-ew-resize shadow"
-                    />
-                    <div
-                      data-resize-kind="resizeS"
-                      data-custom-img-id={item.id}
-                      data-custom-page-id={pageId}
-                      title="Өндрийг чирж өөрчлөх"
-                      style={{ touchAction: "none", zIndex: 45 }}
-                      className="no-print absolute -bottom-2 left-1/2 -translate-x-1/2 w-8 h-3.5 bg-[#B69B68] border border-[#292B28] cursor-ns-resize shadow"
-                    />
-                    <div
-                      data-resize-kind="resizeSe"
-                      data-custom-img-id={item.id}
-                      data-custom-page-id={pageId}
-                      title="Булангаас чирж хэмжээ өөрчлөх"
-                      style={{ touchAction: "none", zIndex: 45 }}
-                      className="no-print absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-[#34483C] border-2 border-[#F5F1E9] cursor-nwse-resize shadow"
-                    />
-                  </>
-                )}
-              </div>
-            ))}
+                      data-custom-overlay-id={item.id}
+                      className="no-print"
+                      style={{
+                        position: "absolute",
+                        left: `${item.x}px`,
+                        top: `${item.y}px`,
+                        width: `${item.width}px`,
+                        height: item.height
+                          ? `${item.height}px`
+                          : `${Math.round(item.width * 0.67)}px`,
+                        zIndex: 65,
+                        pointerEvents: "none",
+                        outline: isSelected
+                          ? "2px solid #B69B68"
+                          : "1px dashed rgba(182,155,104,0.65)",
+                      }}
+                    >
+                      {/* Top-left Drag Pill (always grabbable even when photo is behind text!) */}
+                      <div
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedCustomImgId(item.id);
+                          setSelectedPageId(pageId);
+                          const imgWrap = pageEl.querySelector<HTMLElement>(
+                            `[data-custom-img-id="${item.id}"]`
+                          );
+                          if (!imgWrap) return;
+                          startWindowDrag(
+                            "customImg",
+                            item.id,
+                            imgWrap,
+                            e.clientX,
+                            e.clientY,
+                            item.x,
+                            item.y,
+                            undefined,
+                            undefined,
+                            pageId
+                          );
+                        }}
+                        style={{ pointerEvents: "auto", touchAction: "none" }}
+                        className="absolute -top-6 left-0 px-2 py-0.5 bg-[#292B28] text-[#F5F1E9] text-[10px] tracking-wider uppercase cursor-grab shadow border border-[#B69B68]/60"
+                      >
+                        ⋮⋮ Зөөх
+                      </div>
+
+                      {/* Right Edge Width Handle */}
+                      <div
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedCustomImgId(item.id);
+                          setSelectedPageId(pageId);
+                          const imgWrap = pageEl.querySelector<HTMLElement>(
+                            `[data-custom-img-id="${item.id}"]`
+                          );
+                          if (!imgWrap) return;
+                          startWindowDrag(
+                            "resizeE",
+                            item.id,
+                            imgWrap,
+                            e.clientX,
+                            e.clientY,
+                            item.x,
+                            item.y,
+                            item.width,
+                            item.height || imgWrap.getBoundingClientRect().height,
+                            pageId
+                          );
+                        }}
+                        title="Өргөнийг чирж өөрчлөх"
+                        style={{ pointerEvents: "auto", touchAction: "none" }}
+                        className="absolute top-1/2 -right-2 -translate-y-1/2 w-3.5 h-8 bg-[#B69B68] border border-[#292B28] cursor-ew-resize shadow"
+                      />
+
+                      {/* Bottom Edge Height Handle */}
+                      <div
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedCustomImgId(item.id);
+                          setSelectedPageId(pageId);
+                          const imgWrap = pageEl.querySelector<HTMLElement>(
+                            `[data-custom-img-id="${item.id}"]`
+                          );
+                          if (!imgWrap) return;
+                          startWindowDrag(
+                            "resizeS",
+                            item.id,
+                            imgWrap,
+                            e.clientX,
+                            e.clientY,
+                            item.x,
+                            item.y,
+                            item.width,
+                            item.height || imgWrap.getBoundingClientRect().height,
+                            pageId
+                          );
+                        }}
+                        title="Өндрийг чирж өөрчлөх"
+                        style={{ pointerEvents: "auto", touchAction: "none" }}
+                        className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-8 h-3.5 bg-[#B69B68] border border-[#292B28] cursor-ns-resize shadow"
+                      />
+
+                      {/* Bottom-Right Corner Handle */}
+                      <div
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedCustomImgId(item.id);
+                          setSelectedPageId(pageId);
+                          const imgWrap = pageEl.querySelector<HTMLElement>(
+                            `[data-custom-img-id="${item.id}"]`
+                          );
+                          if (!imgWrap) return;
+                          startWindowDrag(
+                            "resizeSe",
+                            item.id,
+                            imgWrap,
+                            e.clientX,
+                            e.clientY,
+                            item.x,
+                            item.y,
+                            item.width,
+                            item.height || imgWrap.getBoundingClientRect().height,
+                            pageId
+                          );
+                        }}
+                        title="Булангаас чирж хэмжээ өөрчлөх"
+                        style={{ pointerEvents: "auto", touchAction: "none" }}
+                        className="absolute -bottom-2.5 -right-2.5 w-5 h-5 bg-[#34483C] border-2 border-[#F5F1E9] cursor-nwse-resize shadow"
+                      />
+                    </div>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </div>,
           pageEl
         );
